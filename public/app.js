@@ -61,7 +61,8 @@
     }
 
     function renderTicket() {
-        const locked = busy || activeRun?.status === 'running';
+        const unfinished = runs.some((run) => run.status === 'running');
+        const locked = busy || unfinished;
         $('ticket-balls').replaceChildren(...balls(ticket).childNodes);
         $('selection-count').textContent = `${ticket.length} / 6`;
         for (const button of $('number-grid').children) {
@@ -73,7 +74,9 @@
         $('quick-pick').disabled = locked;
         $('clear-ticket').disabled = locked || ticket.length === 0;
         $('start').disabled = locked || ticket.length !== 6;
-        $('start').textContent = busy ? 'Зберігаємо квиток…' : activeRun?.status === 'running' ? 'Спочатку заверши поточну симуляцію' : ticket.length === 6 ? 'Запустити симуляцію' : `Вибери ще ${6 - ticket.length} ${6 - ticket.length === 1 ? 'число' : 'чисел'}`;
+        const remaining = 6 - ticket.length;
+        const noun = remaining === 1 ? 'число' : remaining >= 2 && remaining <= 4 ? 'числа' : 'чисел';
+        $('start').textContent = busy ? 'Зберігаємо квиток…' : unfinished ? 'Спочатку заверши поточну симуляцію' : ticket.length === 6 ? 'Запустити симуляцію' : `Вибери ще ${remaining} ${noun}`;
         try { localStorage.setItem('lotto-ticket', JSON.stringify(ticket)); } catch { /* Storage can be disabled in webviews. */ }
     }
 
@@ -94,6 +97,7 @@
         $('running-indicator').hidden = !looping;
         $('pause-resume').hidden = activeRun.status !== 'running';
         $('pause-resume').textContent = looping ? 'Пауза' : 'Продовжити';
+        $('pause-resume').disabled = busy || (!looping && loopPromise !== null);
         $('stop').hidden = activeRun.status !== 'running';
         $('stop').disabled = busy;
         const rows = activeRun.matches.map((count, index) => {
@@ -211,7 +215,7 @@
     $('tab-simulator').addEventListener('click', () => setTab('simulator'));
     $('tab-history').addEventListener('click', () => setTab('history'));
     $('start').addEventListener('click', async () => {
-        if (busy || ticket.length !== 6 || activeRun?.status === 'running') return;
+        if (busy || ticket.length !== 6 || runs.some((run) => run.status === 'running')) return;
         busy = true;
         error();
         renderTicket();
@@ -257,6 +261,13 @@
     telegram?.onEvent?.('deactivated', () => { looping = false; renderRun(); });
 
     async function init() {
+        const syncTheme = () => {
+            if (telegram?.initData && ['light', 'dark'].includes(telegram.colorScheme)) {
+                document.documentElement.dataset.theme = telegram.colorScheme;
+            }
+        };
+        syncTheme();
+        telegram?.onEvent?.('themeChanged', syncTheme);
         telegram?.ready?.();
         telegram?.expand?.();
         if (!demo && !telegram?.initData) {
