@@ -1,0 +1,29 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\:
+        resource: '../src/'
+        exclude: '../src/Kernel.php'
+    App\Security\TelegramAuth:
+        arguments:
+            $botToken: '%env(TELEGRAM_BOT_TOKEN)%'
+            $ownerId: '%env(TELEGRAM_OWNER_ID)%'
+            $demoEnabled: '%env(bool:LOTTO_DEMO)%'
+            $environment: '%kernel.environment%'
+    App\Lotto\RunStore:
+        arguments:
+            $databasePath: '%kernel.project_dir%/var/lotto.sqlite'
+    App\Telegram\BotClient:
+        arguments:
+            $botToken: '%env(TELEGRAM_BOT_TOKEN)%'
+    App\Controller\WebhookController:
+        arguments:
+            $webhookSecret: '%env(TELEGRAM_WEBHOOK_SECRET)%'
+            $ownerId: '%env(TELEGRAM_OWNER_ID)%'
+            $appUrl: '%env(APP_URL)%'
+    App\Command\TelegramSetupCommand:
+        arguments:
+            $appUrl: '%env(APP_URL)%'
+            $ownerId: '%env(TELEGRAM_OWNER_ID)%'
+            $webhookSecret: '%env(TELEGRAM_WEBHOOK_SECRET)%'
