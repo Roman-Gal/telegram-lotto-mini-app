@@ -4,7 +4,7 @@ Use a dedicated PHP website/subdomain. This project does not need Docker, Node.j
 
 ## Runtime and storage
 
-- Symfony 7.4 LTS, 64-bit PHP 8.2 or newer; PHP 8.4 is recommended for this deployment.
+- Symfony 7.4 LTS, 64-bit PHP 8.2 or newer; this deployment uses PHP 8.4.
 - Composer 2 and `ctype`, `iconv`, `pdo`, `pdo_sqlite`, `mbstring`, XML and the standard PHP extensions.
 - One writable `var/` directory outside the document root. It contains `lotto.sqlite`, its WAL files and Symfony cache/logs. Preserve it during upgrades.
 - The bot token and application secrets live in `.env.local` outside the document root. Set that file to mode `600`.
@@ -20,6 +20,14 @@ Provider references: [PHP](https://pomoc.mydevil.net/PHP/), [Composer](https://p
 4. Point the dedicated website's `public_html` at that application's `public/`, using a symlink if necessary. First verify `public_html` is empty and belongs to the new Lotto website. Preserve any existing contents instead of overwriting another website.
 5. Verify `public/.htaccess` was transferred, so `/api/cabinet` and `/telegram/webhook` reach Symfony's front controller.
 
+myDevil's default PHP `open_basedir` allows only the document root and standard system paths. A Symfony installation with its code outside `public/` also needs access to **its own application directory**. Configure that option only for the Lotto website, preserving the provider's standard paths. The deployed instance uses:
+
+```sh
+devil www options lotto.rh-additional.usermd.net php_openbasedir /usr/home/RH-additional/apps/telegram-lotto-mini-app:/usr/home/RH-additional/domains/lotto.rh-additional.usermd.net:/tmp:/usr/share:/usr/local/share:/dev
+```
+
+This is a per-website setting. Do not change account-wide PHP settings or another website's configuration. `open_basedir` does not publish the private application directory; the document root remains `public/`.
+
 ## Private configuration and installation
 
 Copy `deploy/production.env.example` to `.env.local` and fill it on the server through the private deployment channel. Do not send the token as a command argument or put it in the archive. Generate independent secrets using `php84 -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`.
@@ -28,12 +36,14 @@ Copy `deploy/production.env.example` to `.env.local` and fill it on the server t
 chmod 600 .env.local
 mkdir -p var
 chmod 700 var
-composer84 install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-composer84 check-platform-reqs --no-dev
+php84 /usr/local/bin/composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+php84 /usr/local/bin/composer check-platform-reqs --no-dev
 php84 bin/console cache:clear --env=prod --no-debug
 php84 bin/console lint:container --env=prod --no-debug
 php84 bin/console lint:twig templates --env=prod --no-debug
 ```
+
+The account's verified Composer executable is `/usr/local/bin/composer`. Invoke it explicitly with `php84`; a `composer84` shortcut is not installed on this account.
 
 If the host's web PHP process uses a different user, set the narrow group permissions required by that hosting configuration. Do not use `777`. Configure PHP to hide errors from HTTP responses and log them outside `public/`. Avoid generic HTTP-client debug/profiler logging in production: Telegram's API URLs contain the bot token.
 
@@ -65,4 +75,8 @@ Back up SQLite through its online backup API (for example SQLite's `.backup`), r
 
 ## Deployment status
 
-The repository and local checks are ready. This document describes the intended deployment; it is not evidence that the application is live. Deployment and bot menu configuration require an authorized SSH connection and a verified HTTPS hostname.
+The application was deployed on 30 November 2026 at [lotto.rh-additional.usermd.net](https://lotto.rh-additional.usermd.net/) and connected to [@Lotto_6_numberes_bot](https://t.me/Lotto_6_numberes_bot). See the separate deployment validation record for the checks and their scope.
+
+The installed source release is `21c33f3`. It is in `apps/telegram-lotto-mini-app/releases/21c33f3`, with `current` pointing to that release. The production environment and SQLite data are in the app's `shared/` directory; a later source release must preserve them. The new site's initial provider landing directory was preserved as `public_html.initial-lotto-20261130`.
+
+The chat menu and webhook are configured. A profile Launch App button and `?startapp` launch still require configuring Main Mini App in @BotFather; they are optional and do not prevent launching from the bot's chat menu.
