@@ -1,11 +1,77 @@
 # Telegram Lotto Mini App
 
-A Telegram Mini App built with Symfony 7.4 LTS, Twig and PHP 8.2+.
-It adapts the six-of-49 simulator from [java-lotto-simulator](https://github.com/Roman-Gal/java-lotto-simulator).
+A Telegram Mini App built with Symfony 7.4 LTS, Twig and PHP 8.2+. It adapts the six-of-49 simulator from [java-lotto-simulator](https://github.com/Roman-Gal/java-lotto-simulator).
 
-Choose six numbers, simulate independent draws until an exact match, and keep the results in your personal history.
-Everyone with a Telegram account can use the app. Telegram's signed launch data is verified on the server, and each user's runs and history are isolated by their verified account ID. An optional allowlist can restrict future deployments.
+Choose six numbers, simulate independent draws until an exact match, and keep the results in your personal history. Everyone with a Telegram account can enter. Signed Telegram launch data is checked on the server, and every account has its own runs. The code repository can remain private while the deployed application is open to all Telegram users.
 
-Deployment target: an isolated PHP website on myDevil, with only `public/` exposed to the web.
+## Features
 
-Never commit `.env.local`, database files or bot tokens.
+- A Ukrainian interface with an accessible 1–49 number picker and random tickets.
+- Server-generated independent draws, with a maximum of 25,000 draws per HTTP request and an additional elapsed-time budget.
+- Pause, resume, best match, match distribution and ten further draws after a full match.
+- SQLite persistence and the 30 most recent runs for the signed-in account.
+- Versioned batch requests that safely recover from uncertain network outcomes without executing the same batch twice.
+- Server-side Telegram HMAC and launch-age checks, per-user API limits, and a secret-authenticated webhook.
+- Mobile layout, Telegram theme support and reduced-motion support.
+
+Each six-number combination has a 1 in 13,983,816 chance in each independent draw. Simulations can take millions of draws; a full match is not guaranteed within any fixed number of draws. The simulation advances only while its view is active. Leaving it preserves the last completed batch; reopening requires pressing Continue.
+
+## Local setup
+
+Requirements: 64-bit PHP 8.2+, Composer 2, `pdo_sqlite`, `ctype`, `iconv`, `mbstring`, DOM/XML and standard PHP extensions.
+
+```sh
+composer install
+```
+
+Create `.env.local` with a random `APP_SECRET` and the Telegram bot token. Never place the token in JavaScript, source control, logs or command arguments. Keep `APP_DEBUG=0` with a real bot token.
+
+For an isolated local preview, create a git-ignored `.env.dev.local` containing:
+
+```dotenv
+LOTTO_DEMO=1
+```
+
+```sh
+php bin/console cache:clear
+php -S 127.0.0.1:8094 -t public router.php
+```
+
+Open [the local preview](http://127.0.0.1:8094). The demo account works only with `APP_ENV=dev` and a direct loopback connection. Production ignores the demo flag. Do not use the PHP development server for hosting.
+
+## Checks
+
+```sh
+composer validate --strict
+composer test
+php bin/console lint:container
+php bin/console lint:twig templates
+node --check public/app.js
+```
+
+The test suite covers signatures, modified launch data, expiry, optional access restrictions, account isolation, batch retries, per-user limits and deterministic winning/missing draws. GitHub Actions repeats the checks with PHP 8.2 and PHP 8.4. The frontend uses plain JavaScript and CSS without a build step; Node.js is needed only for the optional JavaScript syntax check.
+
+## How users find it in Telegram
+
+The bot is [@Lotto_6_numberes_bot](https://t.me/Lotto_6_numberes_bot). After deployment and `app:telegram:setup`, users can press its chat menu button or receive an Open Lotto button by sending `/start`. The app opens as a web view inside Telegram.
+
+Configuring the bot's Main Mini App in @BotFather adds a profile launch button and enables `https://t.me/Lotto_6_numberes_bot?startapp`. The bot can be found by username and its link can be shared. There is no automatic Mini App Store listing. All verified accounts can enter; their histories remain separate. A normal browser visit shows the launch screen without access to personal records.
+
+These describe the configured deployment behavior. A created bot and source repository alone do not mean the app is live.
+
+## Hosting and configuration
+
+See [myDevil deployment](docs/mydevil-deployment.md). Only `public/` is exposed. PHP handles the application and webhook on demand; no always-running bot process is required.
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_ENV` | `prod` on the host, `dev` locally |
+| `APP_DEBUG` | Keep `0` with production secrets |
+| `APP_SECRET` | Random private application secret |
+| `APP_URL` | HTTPS origin of the deployed Mini App |
+| `TELEGRAM_BOT_TOKEN` | Private bot credential, server only |
+| `TELEGRAM_WEBHOOK_SECRET` | Independent random secret for Telegram webhook requests |
+| `TELEGRAM_ALLOWED_IDS` | Empty for public access; optional comma-separated account IDs |
+| `LOTTO_DEMO` | Loopback-only development preview; ineffective in production |
+
+The SQLite database and its WAL files are in `var/`; preserve them during updates and use an online SQLite backup. Never commit `.env.local`, local demo settings, database files, deployment keys or bot tokens.
