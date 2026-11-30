@@ -1,0 +1,10 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    handle_all_throwables: true
+    php_errors:
+        log: true
+    http_method_override: false
+
+when@test:
+    framework:
+        test: true
