@@ -24,7 +24,8 @@ final class ResponseSubscriber implements EventSubscriberInterface
         $error = $event->getThrowable();
         $status = $error instanceof HttpExceptionInterface ? $error->getStatusCode() : 500;
         $message = $status < 500 ? $error->getMessage() : 'Не вдалося виконати запит. Спробуй ще раз.';
-        $event->setResponse(new JsonResponse(['error' => $message], $status));
+        $headers = $error instanceof HttpExceptionInterface ? $error->getHeaders() : [];
+        $event->setResponse(new JsonResponse(['error' => $message], $status, $headers));
     }
 
     public function response(ResponseEvent $event): void

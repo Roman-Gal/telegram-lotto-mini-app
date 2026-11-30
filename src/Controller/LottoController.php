@@ -32,6 +32,7 @@ final class LottoController extends AbstractController
     {
         $user = $auth->user($request);
         $body = $request->toArray();
+        $store->consume($user['id'], 'create', 10, 60);
         return $this->json($store->create($user['id'], $simulator->ticket($body['ticket'] ?? null)), 201);
     }
 
@@ -39,6 +40,7 @@ final class LottoController extends AbstractController
     public function change(string $id, string $action, Request $request, TelegramAuth $auth, Simulator $simulator, RunStore $store): JsonResponse
     {
         $user = $auth->user($request);
+        $store->consume($user['id'], 'batch', 12, 1);
         $version = $request->toArray()['version'] ?? null;
         if (!is_int($version) || $version < 0) {
             throw new BadRequestHttpException('Потрібна коректна версія симуляції.');

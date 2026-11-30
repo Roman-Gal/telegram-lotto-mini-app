@@ -4,6 +4,7 @@ namespace App\Lotto;
 
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 final class RunStore
 {
@@ -25,7 +26,25 @@ final class RunStore
         $db->exec('PRAGMA journal_mode=WAL');
         $db->exec('CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at TEXT NOT NULL, state TEXT NOT NULL)');
         $db->exec('CREATE INDEX IF NOT EXISTS runs_owner_created ON runs(owner, created_at DESC)');
+        $db->exec('CREATE TABLE IF NOT EXISTS rate_limits (owner TEXT NOT NULL, bucket TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(owner, bucket))');
         return $this->database = $db;
+    }
+
+    public function consume(string $owner, string $bucket, int $limit, int $seconds): void
+    {
+        $allowed = $this->transaction(static function (\PDO $db) use ($owner, $bucket, $limit, $seconds): bool {
+            $window = intdiv(time(), $seconds);
+            $query = $db->prepare('INSERT INTO rate_limits(owner, bucket, window, count) VALUES (?, ?, ?, 1)
+                ON CONFLICT(owner, bucket) DO UPDATE SET window = excluded.window,
+                count = CASE WHEN rate_limits.window = excluded.window THEN rate_limits.count + 1 ELSE 1 END');
+            $query->execute([$owner, $bucket, $window]);
+            $query = $db->prepare('SELECT count FROM rate_limits WHERE owner = ? AND bucket = ?');
+            $query->execute([$owner, $bucket]);
+            return (int) $query->fetchColumn() <= $limit;
+        });
+        if (!$allowed) {
+            throw new TooManyRequestsHttpException($seconds, 'Забагато запитів. Зачекай трохи та продовж симуляцію.');
+        }
     }
 
     public function history(string $owner): array
