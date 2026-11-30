@@ -1,0 +1,4 @@
+# myDevil supports Apache-style rewrite rules in front of its Nginx PHP hosting.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]
