@@ -2,6 +2,8 @@
 
 A Telegram Mini App built with Symfony 7.4 LTS, Twig and PHP 8.2+. It adapts the six-of-49 simulator from [java-lotto-simulator](https://github.com/Roman-Gal/java-lotto-simulator).
 
+**Live:** open [@Lotto_6_numberes_bot](https://t.me/Lotto_6_numberes_bot) in Telegram and press **Відкрити Lotto** in its chat menu, or send `/start` for the launch button. The HTTPS application is hosted at [lotto.rh-additional.usermd.net](https://lotto.rh-additional.usermd.net/). A regular browser displays the launch screen; the personal cabinet requires Telegram launch authorization.
+
 Choose six numbers, simulate independent draws until an exact match, and keep the results in your personal history. Everyone with a Telegram account can enter. Signed Telegram launch data is checked on the server, and every account has its own runs. The code repository can remain private while the deployed application is open to all Telegram users.
 
 ## Features
@@ -53,11 +55,11 @@ The test suite covers signatures, modified launch data, expiry, optional access 
 
 ## How users find it in Telegram
 
-The bot is [@Lotto_6_numberes_bot](https://t.me/Lotto_6_numberes_bot). After deployment and `app:telegram:setup`, users can press its chat menu button or receive an Open Lotto button by sending `/start`. The app opens as a web view inside Telegram.
+The bot is [@Lotto_6_numberes_bot](https://t.me/Lotto_6_numberes_bot). Its chat menu and webhook are configured. Users can press the menu button or receive an Open Lotto button by sending `/start`. The app opens as a web view inside Telegram.
 
-Configuring the bot's Main Mini App in @BotFather adds a profile launch button and enables `https://t.me/Lotto_6_numberes_bot?startapp`. The bot can be found by username and its link can be shared. There is no automatic Mini App Store listing. All verified accounts can enter; their histories remain separate. A normal browser visit shows the launch screen without access to personal records.
+Optionally configuring the bot's Main Mini App in @BotFather adds a profile launch button and enables `https://t.me/Lotto_6_numberes_bot?startapp`; that additional profile configuration is not part of the current deployment. The bot can be found by username and its link can be shared. There is no automatic Mini App Store listing. All verified accounts can enter; their histories remain separate. A normal browser visit shows the launch screen without access to personal records.
 
-These describe the configured deployment behavior. A created bot and source repository alone do not mean the app is live.
+See [the deployment validation record](docs/deployment-validation-2026-11-30.md) for the verified release and the scope of its checks.
 
 ## Hosting and configuration
 
