@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101c38">
+    <meta name="description" content="Твоя шістка, незалежні розіграші та особиста історія. Lotto 6 із 49 у Telegram.">
+    <title>Lotto — твоя шістка</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/app.css">
+    <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+    <script src="/app.js" defer></script>
+</head>
+<body data-demo="{{ demo ? '1' : '0' }}">
+<div class="app-shell">
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="Lotto — головна"><span class="brand-mark">L</span>lotto<span class="brand-period">.</span></a>
+        <span class="account" id="account">Telegram Mini App</span>
+    </header>
+
+    <main>
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-top"><span class="eyebrow">ТВІЙ ПРОСТІР ВИПАДКОВОСТЕЙ</span><span class="format-badge">6 / 49</span></div>
+            <h1 id="hero-title">А коли випаде<br><span>твоя шістка?</span></h1>
+            <p>Обери числа. Запусти розіграші.<br>Подивись, скільки спроб потрібно для збігу.</p>
+            <div class="odds"><span>Шанс повного збігу в кожному розіграші</span><strong>1 : 13 983 816</strong></div>
+            <span class="hero-ball ball-one" aria-hidden="true">6</span><span class="hero-ball ball-two" aria-hidden="true">49</span>
+        </section>
+
+        <div id="access-message" class="notice" role="status">Підключаємо твій кабінет…</div>
+        <a id="telegram-link" class="button primary telegram-link" href="https://t.me/Lotto_6_numberes_bot" hidden>Відкрити бота в Telegram</a>
+        <noscript><p class="notice">Для вибору чисел і симуляції потрібен JavaScript.</p></noscript>
+
+        <div id="cabinet" hidden>
+            {% if demo %}<p class="demo-banner">Локальний перегляд · демонстраційні дані</p>{% endif %}
+            <nav class="tabs" aria-label="Розділи кабінету">
+                <button type="button" id="tab-simulator" class="tab active" aria-pressed="true">Симулятор</button>
+                <button type="button" id="tab-history" class="tab" aria-pressed="false">Моя історія <span id="history-count" class="count">0</span></button>
+            </nav>
+
+            <section id="simulator-panel" class="panel" aria-labelledby="ticket-title">
+                <div class="section-top"><div><span class="eyebrow muted">НОВИЙ КВИТОК</span><h2 id="ticket-title">Вибери свою шістку</h2></div><span id="selection-count" class="selection-count">0 / 6</span></div>
+                <div id="ticket-balls" class="ticket-balls" aria-label="Обрані числа"></div>
+                <div class="ticket-tools"><button type="button" id="quick-pick" class="text-button">Випадкова шістка</button><button type="button" id="clear-ticket" class="text-button secondary">Очистити</button></div>
+                <div id="number-grid" class="number-grid" role="group" aria-label="Числа від 1 до 49"></div>
+                <button type="button" id="start" class="button primary start-button" disabled>Вибери ще 6 чисел</button>
+                <p class="helper">Кожен розіграш незалежний. Твої числа не змінюються під час симуляції.</p>
+            </section>
+
+            <section id="run-panel" class="panel run-panel" aria-labelledby="run-title" hidden>
+                <div class="section-top"><div><span class="eyebrow muted">ТВОЯ СИМУЛЯЦІЯ</span><h2 id="run-title">У пошуках шістки</h2></div><span id="run-status" class="status-badge">Пауза</span></div>
+                <div id="run-ticket" class="small-balls" aria-label="Квиток симуляції"></div>
+                <div class="attempts-block"><span>Виконано розіграшів</span><strong id="attempts">0</strong><span id="compute-time">Час обчислень: 0 с</span></div>
+                <div id="running-indicator" class="running-indicator" hidden><span></span><span></span><span></span> Розігруємо наступну порцію</div>
+                <div class="run-facts"><div><span>Найкращий збіг</span><strong id="best-match">0 із 6</strong></div><div><span>Останній розіграш</span><strong id="last-draw">—</strong></div></div>
+                <div class="run-actions"><button type="button" id="pause-resume" class="button primary">Продовжити</button><button type="button" id="stop" class="button outline">Завершити</button></div>
+                <div class="distribution"><h3>Збіги за всі розіграші</h3><div id="match-distribution"></div></div>
+                <div id="after-win" hidden><h3>Ще 10 розіграшів після збігу</h3><div id="after-win-draws" class="after-win-draws"></div></div>
+                <p class="helper">Обчислення йдуть, поки цей екран відкритий. Після повернення натисни «Продовжити».</p>
+            </section>
+
+            <section id="history-panel" class="panel" aria-labelledby="history-title" hidden>
+                <div class="section-top"><div><span class="eyebrow muted">ОСОБИСТИЙ КАБІНЕТ</span><h2 id="history-title">Твоя історія</h2></div></div>
+                <p class="helper history-intro">Останні 30 симуляцій твого Telegram-акаунта.</p>
+                <div id="history-list"></div>
+            </section>
+        </div>
+        <p id="error-message" class="notice error" role="alert" hidden></p>
+        <footer>Лише симуляція випадкових розіграшів.<br>Без ставок і грошових виграшів.</footer>
+    </main>
+</div>
+</body>
+</html>
