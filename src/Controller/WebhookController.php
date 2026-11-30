@@ -12,7 +12,6 @@ final class WebhookController
 {
     public function __construct(
         private readonly string $webhookSecret,
-        private readonly string $ownerId,
         private readonly string $appUrl,
     ) {}
 
@@ -24,13 +23,14 @@ final class WebhookController
         }
         $message = $request->toArray()['message'] ?? [];
         if (($message['chat']['type'] ?? '') !== 'private'
-            || (string) ($message['from']['id'] ?? '') !== $this->ownerId
-            || (string) ($message['chat']['id'] ?? '') !== $this->ownerId) {
+            || !is_int($message['from']['id'] ?? null)
+            || $message['from']['id'] <= 0
+            || ($message['chat']['id'] ?? null) !== $message['from']['id']) {
             return new JsonResponse(['ok' => true]);
         }
         if (preg_match('/^\/start(?:@[A-Za-z0-9_]+)?(?:\s|$)/', $message['text'] ?? '')) {
             $bot->call('sendMessage', [
-                'chat_id' => $this->ownerId,
+                'chat_id' => $message['chat']['id'],
                 'text' => 'Твій особистий Lotto. Вибери шість чисел і перевір, скільки розіграшів знадобиться для повного збігу.',
                 'reply_markup' => ['inline_keyboard' => [[['text' => 'Відкрити Lotto', 'web_app' => ['url' => $this->appUrl]]]]],
             ]);

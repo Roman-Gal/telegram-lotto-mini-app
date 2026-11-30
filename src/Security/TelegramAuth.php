@@ -10,7 +10,7 @@ final class TelegramAuth
 {
     public function __construct(
         private readonly string $botToken,
-        private readonly string $ownerId,
+        private readonly string $allowedIds,
         private readonly bool $demoEnabled,
         private readonly string $environment,
     ) {}
@@ -26,7 +26,7 @@ final class TelegramAuth
         if ($this->isDemo($request)) {
             return ['id' => 'local-demo', 'first_name' => 'Роман', 'demo' => true];
         }
-        if ($this->botToken === '' || !preg_match('/^[1-9][0-9]*$/D', $this->ownerId)) {
+        if ($this->botToken === '') {
             throw new AccessDeniedHttpException('Кабінет ще не налаштовано.');
         }
         $header = $request->headers->get('Authorization', '');
@@ -75,7 +75,8 @@ final class TelegramAuth
         if (!is_array($user) || !isset($user['id']) || !is_int($user['id']) || $user['id'] <= 0) {
             throw new UnauthorizedHttpException('tma', 'Не вдалося визначити користувача.');
         }
-        if ((string) $user['id'] !== $this->ownerId) {
+        $allowlist = array_values(array_filter(array_map('trim', explode(',', $this->allowedIds)), static fn (string $id) => $id !== ''));
+        if ($allowlist !== [] && !in_array((string) $user['id'], $allowlist, true)) {
             throw new AccessDeniedHttpException('Це приватний кабінет. Доступ є лише у власника.');
         }
         return ['id' => (string) $user['id'], 'first_name' => (string) ($user['first_name'] ?? 'Власник'), 'demo' => false];

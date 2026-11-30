@@ -8,7 +8,7 @@ services:
     App\Security\TelegramAuth:
         arguments:
             $botToken: '%env(TELEGRAM_BOT_TOKEN)%'
-            $ownerId: '%env(TELEGRAM_OWNER_ID)%'
+            $allowedIds: '%env(TELEGRAM_ALLOWED_IDS)%'
             $demoEnabled: '%env(bool:LOTTO_DEMO)%'
             $environment: '%kernel.environment%'
     App\Lotto\RunStore:
@@ -20,10 +20,8 @@ services:
     App\Controller\WebhookController:
         arguments:
             $webhookSecret: '%env(TELEGRAM_WEBHOOK_SECRET)%'
-            $ownerId: '%env(TELEGRAM_OWNER_ID)%'
             $appUrl: '%env(APP_URL)%'
     App\Command\TelegramSetupCommand:
         arguments:
             $appUrl: '%env(APP_URL)%'
-            $ownerId: '%env(TELEGRAM_OWNER_ID)%'
             $webhookSecret: '%env(TELEGRAM_WEBHOOK_SECRET)%'

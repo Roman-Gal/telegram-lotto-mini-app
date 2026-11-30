@@ -15,7 +15,6 @@ final class TelegramSetupCommand extends Command
     public function __construct(
         private readonly BotClient $bot,
         private readonly string $appUrl,
-        private readonly string $ownerId,
         private readonly string $webhookSecret,
     ) {
         parent::__construct();
@@ -25,9 +24,8 @@ final class TelegramSetupCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         if (filter_var($this->appUrl, FILTER_VALIDATE_URL) === false || parse_url($this->appUrl, PHP_URL_SCHEME) !== 'https'
-            || !preg_match('/^[1-9][0-9]*$/D', $this->ownerId)
             || !preg_match('/^[A-Za-z0-9_-]{32,256}$/D', $this->webhookSecret)) {
-            $io->error('Set an HTTPS APP_URL, numeric TELEGRAM_OWNER_ID and random TELEGRAM_WEBHOOK_SECRET (32+ characters).');
+            $io->error('Set an HTTPS APP_URL and random TELEGRAM_WEBHOOK_SECRET (32+ characters).');
             return Command::FAILURE;
         }
         $me = $this->bot->call('getMe');
