@@ -4,8 +4,14 @@
 use App\Kernel;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Dotenv\Dotenv;
+use Symfony\Component\Console\Input\ArgvInput;
 
 require dirname(__DIR__).'/vendor/autoload.php';
+$input = new ArgvInput();
+$requestedEnvironment = $input->getParameterOption(['--env', '-e'], false);
+if ($requestedEnvironment !== false) {
+    $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = $requestedEnvironment;
+}
 (new Dotenv())->bootEnv(dirname(__DIR__).'/.env');
-$kernel = new Kernel($_SERVER['APP_ENV'] ?? 'prod', filter_var($_SERVER['APP_DEBUG'] ?? false, FILTER_VALIDATE_BOOL));
-exit((new Application($kernel))->run());
+$kernel = new Kernel($_SERVER['APP_ENV'] ?? 'prod', !$input->hasParameterOption('--no-debug') && filter_var($_SERVER['APP_DEBUG'] ?? false, FILTER_VALIDATE_BOOL));
+exit((new Application($kernel))->run($input));

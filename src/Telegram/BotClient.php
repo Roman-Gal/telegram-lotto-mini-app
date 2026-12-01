@@ -20,10 +20,10 @@ final class BotClient
             $body = $response->toArray(false);
         } catch (\Throwable) {
             // Transport error messages can contain the token-bearing URL; never expose them.
-            throw new \RuntimeException('Telegram request failed. Check network access and bot configuration.');
+            throw new TelegramException();
         }
         if (!($body['ok'] ?? false)) {
-            throw new \RuntimeException('Telegram rejected '.$method.'. Check bot configuration.');
+            throw new TelegramException((int) ($body['error_code'] ?? 0), max(0, (int) ($body['parameters']['retry_after'] ?? 0)));
         }
         return $body['result'];
     }

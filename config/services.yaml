@@ -14,6 +14,9 @@ services:
     App\Lotto\RunStore:
         arguments:
             $databasePath: '%kernel.project_dir%/var/lotto.sqlite'
+    App\Command\BackgroundWorkerCommand:
+        arguments:
+            $lockPath: '%kernel.project_dir%/var/background-worker.lock'
     App\Telegram\BotClient:
         arguments:
             $botToken: '%env(TELEGRAM_BOT_TOKEN)%'
