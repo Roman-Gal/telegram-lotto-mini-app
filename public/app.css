@@ -3,3 +3,5 @@
 
 :root[data-theme=dark]{color-scheme:dark;--paper:#10182a;--surface:#192339;--ink:#edf2fc;--muted:#a4b0c6;--line:#2b3851;--blue:#9ab8ff}
 :root[data-theme=dark] .hero{border:1px solid var(--line)}:root[data-theme=dark] .brand-mark{background:var(--surface)}:root[data-theme=dark] .ticket-ball{box-shadow:0 4px 0 #0d1422}:root[data-theme=dark] .number.selected{background:var(--lime);color:#14203a}:root[data-theme=dark] .status-badge{background:#263a60}:root[data-theme=dark] .notice.error{background:#3b1f2b;color:#ffb8c1;border-color:#774151}
+
+.execution-options{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.option-row{display:flex;align-items:flex-start;gap:10px;font-size:.875rem;line-height:1.55;margin:10px 0;cursor:pointer}.option-row input{width:18px;height:18px;flex-shrink:0;accent-color:var(--blue);margin-top:2px}.option-row:has(input:disabled){opacity:.6}

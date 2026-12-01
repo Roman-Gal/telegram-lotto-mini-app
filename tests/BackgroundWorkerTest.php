@@ -162,4 +162,31 @@ final class BackgroundWorkerTest extends TestCase
             unlink($path);
         }
     }
+
+    public function testLegacyRunsAreNotEnqueuedAndBackgroundProgressSurvivesReopening(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'lotto-background-db-');
+        try {
+            $legacy = new \PDO('sqlite:'.$path);
+            $legacy->exec('CREATE TABLE runs (id TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at TEXT NOT NULL, state TEXT NOT NULL)');
+            $insert = $legacy->prepare('INSERT INTO runs VALUES (?, ?, ?, ?)');
+            $insert->execute(['legacy', '202', '2026-11-30', json_encode(['id' => 'legacy', 'ticket' => [1, 2, 3, 4, 5, 6], 'status' => 'running', 'attempts' => 42, 'version' => 0])]);
+            $insert = $legacy = null;
+            $store = new RunStore($path);
+            self::assertSame('foreground', $store->find('202', 'legacy')['mode']);
+            self::assertNull($store->nextBackgroundRun());
+            $run = $store->create('101', [1, 2, 3, 4, 5, 49], 'background');
+            unset($store);
+            $reopened = new RunStore($path);
+            $mask = (new Simulator())->mask([7, 8, 9, 10, 11, 12]);
+            $this->worker($reopened)->advanceOne(static fn () => $mask);
+            self::assertSame(25000, $reopened->find('101', $run['id'])['attempts']);
+            self::assertSame(42, $reopened->find('202', 'legacy')['attempts']);
+        } finally {
+            unset($store, $reopened, $legacy, $insert);
+            foreach ([$path, $path.'-wal', $path.'-shm'] as $file) {
+                if (is_file($file)) unlink($file);
+            }
+        }
+    }
 }

@@ -12,6 +12,9 @@
     let loopPromise = null;
     let busy = false;
     let tab = 'simulator';
+    let polling = false;
+    let cabinetReady = false;
+    const unfinished = (run) => ['running', 'paused'].includes(run.status);
 
     function node(tag, className, text) {
         const element = document.createElement(tag);
@@ -61,8 +64,8 @@
     }
 
     function renderTicket() {
-        const unfinished = runs.some((run) => run.status === 'running');
-        const locked = busy || unfinished;
+        const hasUnfinished = runs.some(unfinished);
+        const locked = busy || hasUnfinished;
         $('ticket-balls').replaceChildren(...balls(ticket).childNodes);
         $('selection-count').textContent = `${ticket.length} / 6`;
         for (const button of $('number-grid').children) {
@@ -73,14 +76,18 @@
         }
         $('quick-pick').disabled = locked;
         $('clear-ticket').disabled = locked || ticket.length === 0;
+        $('background-mode').disabled = locked;
+        $('notify-completion').disabled = locked;
+        $('notification-option').hidden = !$('background-mode').checked;
         $('start').disabled = locked || ticket.length !== 6;
         const remaining = 6 - ticket.length;
         const noun = remaining === 1 ? 'число' : remaining >= 2 && remaining <= 4 ? 'числа' : 'чисел';
-        $('start').textContent = busy ? 'Зберігаємо квиток…' : unfinished ? 'Спочатку заверши поточну симуляцію' : ticket.length === 6 ? 'Запустити симуляцію' : `Вибери ще ${remaining} ${noun}`;
+        $('start').textContent = busy ? 'Зберігаємо квиток…' : hasUnfinished ? 'Спочатку заверши поточну симуляцію' : ticket.length === 6 ? ($('background-mode').checked ? 'Запустити у фоні' : 'Запустити симуляцію') : `Вибери ще ${remaining} ${noun}`;
         try { localStorage.setItem('lotto-ticket', JSON.stringify(ticket)); } catch { /* Storage can be disabled in webviews. */ }
     }
 
     function statusLabel(run) {
+        if (run.mode === 'background' && unfinished(run)) return run.status === 'paused' ? 'Пауза на сервері' : 'У фоні на сервері';
         return run.status === 'won' ? 'Повний збіг!' : run.status === 'stopped' ? 'Завершено' : run.id === activeRun?.id && looping ? 'Розігруємо' : 'Пауза';
     }
 
@@ -94,12 +101,19 @@
         $('compute-time').textContent = `Час обчислень: ${(activeRun.computeMs / 1000).toLocaleString('uk-UA', {maximumFractionDigits: 1})} с`;
         $('best-match').textContent = `${activeRun.bestMatch} із 6`;
         $('last-draw').textContent = activeRun.lastDraw.length ? activeRun.lastDraw.map((n) => String(n).padStart(2, '0')).join(' · ') : '—';
-        $('running-indicator').hidden = !looping;
-        $('pause-resume').hidden = activeRun.status !== 'running';
-        $('pause-resume').textContent = looping ? 'Пауза' : 'Продовжити';
+        const background = activeRun.mode === 'background';
+        $('running-indicator').hidden = background || !looping;
+        $('pause-resume').hidden = !unfinished(activeRun);
+        $('pause-resume').textContent = background ? (activeRun.status === 'running' ? 'Пауза' : 'Продовжити') : looping ? 'Пауза' : 'Продовжити';
         $('pause-resume').disabled = busy || (!looping && loopPromise !== null);
-        $('stop').hidden = activeRun.status !== 'running';
+        $('stop').hidden = !unfinished(activeRun);
         $('stop').disabled = busy;
+        $('run-helper').textContent = background
+            ? 'Симуляція зберігається на сервері й продовжується після закриття Telegram. Пауза та завершення керують серверним обчисленням.'
+            : 'Обчислення йдуть, поки цей екран відкритий. Після повернення натисни «Продовжити».';
+        const notificationText = {pending: 'Повідомлення очікує відправлення.', sending: 'Надсилаємо повідомлення в Telegram.', sent: 'Повідомлення надіслано в Telegram.', failed: 'Повідомлення не вдалося доставити. Результат збережено в історії.'};
+        $('notification-status').textContent = notificationText[activeRun.notificationStatus] || (activeRun.notify ? 'Сповіщення про завершення ввімкнено.' : '');
+        $('notification-status').hidden = !$('notification-status').textContent;
         const rows = activeRun.matches.map((count, index) => {
             const row = node('div', 'distribution-row');
             const track = node('span', 'bar-track');
@@ -161,7 +175,7 @@
     }
 
     async function loop() {
-        if (loopPromise || !activeRun || activeRun.status !== 'running') return;
+        if (loopPromise || !activeRun || activeRun.status !== 'running' || activeRun.mode === 'background') return;
         looping = true;
         error();
         renderRun();
@@ -215,27 +229,41 @@
     $('tab-simulator').addEventListener('click', () => setTab('simulator'));
     $('tab-history').addEventListener('click', () => setTab('history'));
     $('start').addEventListener('click', async () => {
-        if (busy || ticket.length !== 6 || runs.some((run) => run.status === 'running')) return;
+        if (busy || ticket.length !== 6 || runs.some(unfinished)) return;
         busy = true;
         error();
         renderTicket();
         try {
-            rememberRun(await api('/api/runs', {ticket}));
+            const mode = $('background-mode').checked ? 'background' : 'foreground';
+            const notify = mode === 'background' && $('notify-completion').checked;
+            if (notify && !demo) {
+                if (!telegram?.isVersionAtLeast?.('6.9') || !telegram?.requestWriteAccess) {
+                    throw new Error('Для сповіщень онови Telegram або вимкни цей прапорець.');
+                }
+                const allowed = await new Promise((resolve) => telegram.requestWriteAccess(resolve));
+                if (!allowed) throw new Error('Дозвіл на повідомлення не надано. Можна запустити у фоні без сповіщення.');
+            }
+            rememberRun(await api('/api/runs', {ticket, mode, notify}));
             $('run-panel').scrollIntoView({behavior: 'auto', block: 'start'});
-            void loop();
+            if (mode === 'foreground') void loop();
         } catch (failure) {
             error(failure.message);
             // A create may have succeeded before a connection failed; reload before allowing a retry.
             try {
                 const data = await api('/api/cabinet');
                 runs = data.runs;
-                activeRun = runs.find((run) => run.status === 'running') || activeRun;
+                activeRun = runs.find(unfinished) || activeRun;
                 renderHistory();
                 renderRun();
             } catch { /* Keep the original actionable error. */ }
         } finally { busy = false; renderTicket(); }
     });
-    $('pause-resume').addEventListener('click', () => {
+    $('background-mode').addEventListener('change', renderTicket);
+    $('pause-resume').addEventListener('click', async () => {
+        if (activeRun?.mode === 'background') {
+            await controlBackground(activeRun.status === 'running' ? 'pause' : 'resume');
+            return;
+        }
         if (looping) { looping = false; renderRun(); } else void loop();
     });
     $('stop').addEventListener('click', async () => {
@@ -250,7 +278,7 @@
             const data = await api('/api/cabinet');
             const latest = data.runs.find((run) => run.id === activeRun.id);
             if (latest) rememberRun(latest);
-            rememberRun(await api(`/api/runs/${activeRun.id}/stop`, {version: activeRun.version}));
+            await changeRun('stop');
             renderHistory();
         } catch (failure) { error(failure.message); }
         finally { busy = false; renderRun(); renderTicket(); }
@@ -259,6 +287,45 @@
         if (document.hidden) { looping = false; renderRun(); }
     });
     telegram?.onEvent?.('deactivated', () => { looping = false; renderRun(); });
+
+    async function changeRun(action) {
+        const id = activeRun.id;
+        // A worker can finish a batch between this read and the action. Retry a bounded number of times.
+        for (let attempt = 0; attempt < 4; attempt++) {
+            const latest = await api(`/api/runs/${id}`);
+            const result = await api(`/api/runs/${id}/${action}`, {version: latest.version});
+            rememberRun(result);
+            const target = action === 'pause' ? 'paused' : action === 'resume' ? 'running' : 'stopped';
+            if (result.status === target || ['won', 'stopped'].includes(result.status)) return;
+        }
+        throw new Error('Прогрес змінився під час запиту. Повтори дію.');
+    }
+
+    async function controlBackground(action) {
+        if (busy) return;
+        busy = true;
+        error();
+        renderRun();
+        try { await changeRun(action); renderHistory(); }
+        catch (failure) { error(failure.message); }
+        finally { busy = false; renderRun(); renderTicket(); }
+    }
+
+    async function refreshBackground() {
+        if (!cabinetReady || document.hidden || polling || busy || looping || !runs.some((run) => run.mode === 'background' && (unfinished(run) || ['pending', 'sending'].includes(run.notificationStatus)))) return;
+        polling = true;
+        const selected = activeRun?.id;
+        try {
+            const data = await api('/api/cabinet');
+            if (busy || activeRun?.id !== selected) return;
+            runs = data.runs;
+            activeRun = runs.find((run) => run.id === selected) || activeRun;
+            renderRun(); renderTicket(); renderHistory();
+        } catch (failure) { error(failure.message); }
+        finally { polling = false; }
+    }
+    window.setInterval(() => { void refreshBackground(); }, 4000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshBackground(); });
 
     async function init() {
         const syncTheme = () => {
@@ -279,12 +346,19 @@
             const data = await api('/api/cabinet');
             $('account').textContent = data.user.first_name;
             runs = data.runs;
-            activeRun = runs.find((run) => run.status === 'running') || runs[0] || null;
+            activeRun = runs.find(unfinished) || runs[0] || null;
+            // Launch parameters only select a record after the server checks its ownership.
+            const start = telegram?.initDataUnsafe?.start_param || '';
+            if (/^run_[a-f0-9]{32}$/.test(start)) {
+                try { activeRun = await api(`/api/runs/${start.slice(4)}`); }
+                catch { error('Цей результат недоступний для твого акаунта.'); }
+            }
             try {
                 const saved = JSON.parse(localStorage.getItem('lotto-ticket') || '[]');
                 if (Array.isArray(saved) && saved.length <= 6 && new Set(saved).size === saved.length && saved.every((n) => Number.isInteger(n) && n >= 1 && n <= 49)) ticket = saved.sort((a, b) => a - b);
             } catch { /* A saved selection is optional. */ }
-            if (activeRun?.status === 'running') ticket = [...activeRun.ticket];
+            if (activeRun && unfinished(activeRun)) ticket = [...activeRun.ticket];
+            cabinetReady = true;
             $('access-message').hidden = true;
             $('cabinet').hidden = false;
             renderTicket();

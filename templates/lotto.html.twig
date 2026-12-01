@@ -7,9 +7,9 @@
     <meta name="description" content="Твоя шістка, незалежні розіграші та особиста історія. Lotto 6 із 49 у Telegram.">
     <title>Lotto — твоя шістка</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/app.css">
+    <link rel="stylesheet" href="/app.css?v=background-1">
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v=background-1" defer></script>
 </head>
 <body data-demo="{{ demo ? '1' : '0' }}">
 <div class="app-shell">
@@ -43,6 +43,13 @@
                 <div id="ticket-balls" class="ticket-balls" aria-label="Обрані числа"></div>
                 <div class="ticket-tools"><button type="button" id="quick-pick" class="text-button">Випадкова шістка</button><button type="button" id="clear-ticket" class="text-button secondary">Очистити</button></div>
                 <div id="number-grid" class="number-grid" role="group" aria-label="Числа від 1 до 49"></div>
+                <div class="execution-options">
+                    <label class="option-row"><input type="checkbox" id="background-mode"> <span>Продовжувати у фоні на сервері</span></label>
+                    <div id="notification-option" hidden>
+                        <label class="option-row"><input type="checkbox" id="notify-completion"> <span>Написати мені в Telegram після повного збігу</span></label>
+                        <p class="helper">Telegram попросить дозвіл на повідомлення. Фоновий запуск почнеться протягом хвилини; час до збігу випадковий.</p>
+                    </div>
+                </div>
                 <button type="button" id="start" class="button primary start-button" disabled>Вибери ще 6 чисел</button>
                 <p class="helper">Кожен розіграш незалежний. Твої числа не змінюються під час симуляції.</p>
             </section>
@@ -56,7 +63,8 @@
                 <div class="run-actions"><button type="button" id="pause-resume" class="button primary">Продовжити</button><button type="button" id="stop" class="button outline">Завершити</button></div>
                 <div class="distribution"><h3>Збіги за всі розіграші</h3><div id="match-distribution"></div></div>
                 <div id="after-win" hidden><h3>Ще 10 розіграшів після збігу</h3><div id="after-win-draws" class="after-win-draws"></div></div>
-                <p class="helper">Обчислення йдуть, поки цей екран відкритий. Після повернення натисни «Продовжити».</p>
+                <p id="run-helper" class="helper">Обчислення йдуть, поки цей екран відкритий. Після повернення натисни «Продовжити».</p>
+                <p id="notification-status" class="helper" hidden></p>
             </section>
 
             <section id="history-panel" class="panel" aria-labelledby="history-title" hidden>
