@@ -11,12 +11,13 @@ Choose six numbers, simulate independent draws until an exact match, and keep th
 - A Ukrainian interface with an accessible 1–49 number picker and random tickets.
 - Server-generated independent draws, with a maximum of 25,000 draws per HTTP request and an additional elapsed-time budget.
 - Pause, resume, best match, match distribution and ten further draws after a full match.
+- Optional server background mode and private Telegram completion messages after explicit opt-in.
 - SQLite persistence and the 30 most recent runs for the signed-in account.
 - Versioned batch requests that safely recover from uncertain network outcomes without executing the same batch twice.
 - Server-side Telegram HMAC and launch-age checks, per-user API limits, and a secret-authenticated webhook.
 - Mobile layout, Telegram theme support and reduced-motion support.
 
-Each six-number combination has a 1 in 13,983,816 chance in each independent draw. Simulations can take millions of draws; a full match is not guaranteed within any fixed number of draws. The simulation advances only while its view is active. Leaving it preserves the last completed batch; reopening requires pressing Continue.
+Each six-number combination has a 1 in 13,983,816 chance in each independent draw. Simulations can take millions of draws; a full match is not guaranteed within any fixed number of draws. Foreground mode advances while its view is active. Optional background mode is processed by a scheduled server worker and persists after closing the view. See [background processing and deployment](docs/background-simulations.md); the new mode requires installing its worker schedule on the host.
 
 ## Local setup
 
@@ -63,7 +64,7 @@ See [the deployment validation record](docs/deployment-validation-2026-11-30.md)
 
 ## Hosting and configuration
 
-See [myDevil deployment](docs/mydevil-deployment.md). Only `public/` is exposed. PHP handles the application and webhook on demand; no always-running bot process is required.
+See [myDevil deployment](docs/mydevil-deployment.md). Only `public/` is exposed. PHP handles the application and webhook on demand. Optional background runs use the bounded [cron worker](docs/background-simulations.md); no always-running bot process is required.
 
 | Variable | Purpose |
 | --- | --- |
