@@ -17,7 +17,7 @@ Choose six numbers, simulate independent draws until an exact match, and keep th
 - Server-side Telegram HMAC and launch-age checks, per-user API limits, and a secret-authenticated webhook.
 - Mobile layout, Telegram theme support and reduced-motion support.
 
-Each six-number combination has a 1 in 13,983,816 chance in each independent draw. Simulations can take millions of draws; a full match is not guaranteed within any fixed number of draws. Foreground mode advances while its view is active. Optional background mode is processed by a scheduled server worker and persists after closing the view. See [background processing and deployment](docs/background-simulations.md); the new mode requires installing its worker schedule on the host.
+Each six-number combination has a 1 in 13,983,816 chance in each independent draw. Simulations can take millions of draws; a full match is not guaranteed within any fixed number of draws. Foreground mode advances while its view is active. Optional background mode is processed by a scheduled server worker and persists after closing the view. Background processing is live on myDevil as of 3 December 2026. See [background processing and deployment](docs/background-simulations.md) and [the scheduled-worker validation](docs/deployment-validation-2026-12-03.md).
 
 ## Local setup
 
@@ -58,9 +58,9 @@ The test suite covers signatures, modified launch data, expiry, optional access 
 
 The bot is [@Lotto_6_numberes_bot](https://t.me/Lotto_6_numberes_bot). Its chat menu and webhook are configured. Users can press the menu button or receive an Open Lotto button by sending `/start`. The app opens as a web view inside Telegram.
 
-Optionally configuring the bot's Main Mini App in @BotFather adds a profile launch button and enables `https://t.me/Lotto_6_numberes_bot?startapp`; that additional profile configuration is not part of the current deployment. The bot can be found by username and its link can be shared. There is no automatic Mini App Store listing. All verified accounts can enter; their histories remain separate. A normal browser visit shows the launch screen without access to personal records.
+The bot's Main Mini App is configured: users can also open its profile launch button or [the direct app link](https://t.me/Lotto_6_numberes_bot?startapp), including from a group. The bot can be found by username and its link can be shared. There is no automatic Mini App Store listing. All verified accounts can enter; their histories remain separate. A normal browser visit shows the launch screen without access to personal records.
 
-See [the deployment validation record](docs/deployment-validation-2026-11-30.md) for the verified release and the scope of its checks.
+See [the initial deployment record](docs/deployment-validation-2026-11-30.md) and [the background release validation](docs/deployment-validation-2026-12-03.md) for verified releases and the scope of their checks.
 
 ## Hosting and configuration
 

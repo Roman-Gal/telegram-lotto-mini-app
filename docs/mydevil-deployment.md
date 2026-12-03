@@ -1,6 +1,6 @@
 # Deploying Lotto on myDevil
 
-Use a dedicated PHP website/subdomain. This project does not need Docker, Node.js in production, a permanently running bot process, or cron. PHP handles Telegram webhook calls and short simulation requests on demand. The app pauses when its view closes; it is not a background lottery worker.
+Use a dedicated PHP website/subdomain. This project does not need Docker, Node.js in production or a permanently running bot process. PHP handles Telegram webhook calls and short simulation requests on demand. Foreground simulations advance while the view is active; optional background simulations use a bounded, once-per-minute [cron worker](background-simulations.md).
 
 ## Runtime and storage
 
@@ -77,6 +77,6 @@ Back up SQLite through its online backup API (for example SQLite's `.backup`), r
 
 The application was deployed on 30 November 2026 at [lotto.rh-additional.usermd.net](https://lotto.rh-additional.usermd.net/) and connected to [@Lotto_6_numberes_bot](https://t.me/Lotto_6_numberes_bot). See the separate deployment validation record for the checks and their scope.
 
-The installed source release is `21c33f3`. It is in `apps/telegram-lotto-mini-app/releases/21c33f3`, with `current` pointing to that release. The production environment and SQLite data are in the app's `shared/` directory; a later source release must preserve them. The new site's initial provider landing directory was preserved as `public_html.initial-lotto-20261130`.
+As of 3 December 2026, the installed runtime source release is `44f414a`, with `current` pointing to `apps/telegram-lotto-mini-app/releases/44f414a`. The initial `21c33f3` release remains available for rollback. The production environment and SQLite data are in the app's `shared/` directory; a later source release must preserve them. Compiled Symfony caches are separated by release directory within shared `var/`. The new site's initial provider landing directory was preserved as `public_html.initial-lotto-20261130`.
 
-The chat menu and webhook are configured. A profile Launch App button and `?startapp` launch still require configuring Main Mini App in @BotFather; they are optional and do not prevent launching from the bot's chat menu.
+The chat menu, webhook and Main Mini App are configured. The Lotto worker schedule was installed with the previous crontab entries preserved byte-for-byte; an actual scheduled invocation advanced a synthetic run without an open client. See [the background release validation](deployment-validation-2026-12-03.md) for backup, isolation and verification details.
