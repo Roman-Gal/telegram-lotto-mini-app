@@ -38,5 +38,6 @@ if ! cmp -s "$before" "$recheck"; then
     printf '%s\n' 'The crontab changed during preparation; nothing installed.' >&2
     exit 1
 fi
-crontab "$candidate"
+# FreeBSD crontab can truncate a long filename argument; stdin avoids that limit.
+crontab - < "$candidate"
 printf '%s\n' 'Added the Lotto-only worker entry; the prior crontab is preserved in the private Lotto var directory.'
