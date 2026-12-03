@@ -32,7 +32,7 @@ Use `--once` for one batch and at most one delivery. For a live smoke test, crea
 
 1. Verify the current release and the existing site's availability. Use a new isolated release directory under the existing Lotto application tree.
 2. Before loading the new code against production, take an online SQLite backup into the private Lotto backup directory; include a tested restore/rollback path. Preserve the existing shared environment and database. Do not upload a development database or replace production secrets.
-3. Install production dependencies, attach the same shared `.env.local` and `var/`, and validate the Symfony container, Twig and command registration. Switch only Lotto's `current` symlink.
+3. Install production dependencies, attach the same shared `.env.local` and `var/`, and validate the Symfony container, Twig and command registration. Compiled cache paths are namespaced by the release directory, so preparing one release does not overwrite the running release's container. Switch only Lotto's `current` symlink.
 4. Run `sh deploy/install-worker-cron.sh` from the new release on the authorized host. It saves the existing crontab, checks that it has not changed during preparation and appends only the Lotto worker entry. It does not replace other jobs with a new unrelated crontab.
 5. Verify the appended entry, advance a synthetic background run using the real command, check its persisted progress, stop it and remove only that synthetic data. Check anonymous access, per-account authorization and the existing site's availability again.
 6. Observe one scheduled invocation before calling the background feature live. Notification delivery tests use mocks unless the user explicitly opts into a real test message.
